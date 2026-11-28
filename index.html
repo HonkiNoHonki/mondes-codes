@@ -1370,13 +1370,26 @@ function multAttDefMC(typeAtt,typesDef){ let m=1; (typesDef||[]).forEach(functio
 function analyseEquipeMC(membres){
   const defs={}, offensif={};
   TYPES18MC.forEach(function(ta){
-    let faible=0, resiste=0, immunise=0;
-    membres.forEach(function(pk){ const tps=TYPES_ESP[idDexPoke(pk)]; if(!tps) return; const m=multAttDefMC(ta,tps); if(m===0) immunise++; else if(m>1) faible++; else if(m<1) resiste++; });
-    defs[ta]={faible:faible, resiste:resiste, immunise:immunise};
+    let faible=0, resiste=0, immunise=0; const fN=[], rN=[], iN=[];
+    membres.forEach(function(pk){ const tps=TYPES_ESP[idDexPoke(pk)]; if(!tps) return; const m=multAttDefMC(ta,tps); if(m===0){ immunise++; iN.push(pk.nom); } else if(m>1){ faible++; fN.push(pk.nom); } else if(m<1){ resiste++; rN.push(pk.nom); } });
+    defs[ta]={faible:faible, resiste:resiste, immunise:immunise, faiblesNoms:fN, resistNoms:rN, immNoms:iN};
   });
   TYPES18MC.forEach(function(td){ offensif[td]=0; });
   membres.forEach(function(pk){ const tps=TYPES_ESP[idDexPoke(pk)]; if(!tps) return; tps.forEach(function(ta){ TYPES18MC.forEach(function(td){ if(multAttDefMC(ta,[td])>1) offensif[td]++; }); }); });
   return {defs:defs, offensif:offensif};
+}
+function typesPresentsMC(membres){ const s=new Set(); membres.forEach(function(pk){ const tps=TYPES_ESP[idDexPoke(pk)]; if(tps) tps.forEach(function(t){ s.add(t); }); }); return s; }
+function conseilRecrutementMC(a, membres){
+  const presents = typesPresentsMC(membres);
+  const dangers = TYPES18MC.filter(function(ta){ return a.defs[ta].faible>=2; }).map(function(ta){ return {ta:ta, sev:a.defs[ta].faible - a.defs[ta].resiste - a.defs[ta].immunise}; }).filter(function(d){ return d.sev>0; });
+  const trous = TYPES18MC.filter(function(td){ return a.offensif[td]===0; });
+  const scores = [];
+  TYPES18MC.forEach(function(t){ if(presents.has(t)) return; let s=0;
+    dangers.forEach(function(d){ const m=multAttDefMC(d.ta,[t]); if(m===0) s+=3*d.sev+1; else if(m<1) s+=2*d.sev; else if(m>1) s-=3*d.sev; });
+    trous.forEach(function(h){ if(multAttDefMC(t,[h])>1) s+=1; });
+    scores.push({t:t, s:s}); });
+  scores.sort(function(x,y){ return y.s-x.s; });
+  return scores.filter(function(x){ return x.s>0; }).slice(0,2).map(function(x){ return x.t; });
 }
 function carteAnalyseMC(nom, membres){
   const en = uiLang === 'en';
@@ -1384,23 +1397,23 @@ function carteAnalyseMC(nom, membres){
   let html = '<h4 class="equipe-dresseur">🔍 ' + (en ? 'Team analysis' : 'Analyse d’équipe') + ' — ' + echapper(nom) + '</h4>';
   if(!connus.length){ return html + '<p class="note">' + (en ? 'No known types in this team yet.' : 'Aucun type connu dans cette équipe pour l’instant.') + '</p>'; }
   const a = analyseEquipeMC(connus);
-  html += '<p class="note" style="font-weight:700">' + (en ? '🛡️ Defense — by incoming attack type' : '🛡️ En défense — par type d’attaque reçue') + '</p>';
-  TYPES18MC.forEach(function(ta){ const d=a.defs[ta]; if(!d.faible && !d.resiste && !d.immunise) return;
-    const bits=[]; if(d.faible) bits.push('⚠️ '+d.faible+' '+(en?'weak':'faible'+(d.faible>1?'s':''))); if(d.resiste) bits.push('🛡️ '+d.resiste+' '+(en?'resistant':'résistant'+(d.resiste>1?'s':''))); if(d.immunise) bits.push('🚫 '+d.immunise+' '+(en?'immune':'immunisé'+(d.immunise>1?'s':'')));
-    html += '<p class="note">' + (d.faible>=2 ? '🔴 ' : d.faible===1 ? '🟠 ' : '🟢 ') + ta + ' : ' + bits.join(' · ') + '</p>'; });
+  html += '<p class="note" style="font-weight:700">' + (en ? '🛡️ Weaknesses — what can hurt you' : '🛡️ Faiblesses — ce qui peut te faire mal') + '</p>';
+  const lignes = TYPES18MC.filter(function(ta){ return a.defs[ta].faible>=1; }).sort(function(x,y){ const dx=a.defs[x], dy=a.defs[y]; return (dy.faible-dx.faible) || ((dx.resiste+dx.immunise)-(dy.resiste+dy.immunise)); }).slice(0,4);
+  if(!lignes.length) html += '<p class="note">' + (en ? '💪 No weakness: no type hits this team hard.' : '💪 Aucune faiblesse : aucun type ne frappe fort sur cette équipe.') + '</p>';
+  lignes.forEach(function(ta){ const d=a.defs[ta]; const grave = d.faible>=2 && !d.resiste && !d.immunise;
+    let txt = (grave ? '🔴 ' : '🟠 ') + ta + ' : ' + d.faiblesNoms.join(' & ') + (en ? (d.faible>1 ? ' are weak' : ' is weak') : (d.faible>1 ? ' sont faibles' : ' est faible'));
+    if(d.resiste) txt += (en ? ' — but ' : ' — mais ') + d.resistNoms.join(', ') + (en ? (d.resiste>1 ? ' resist' : ' resists') : (d.resiste>1 ? ' résistent' : ' résiste'));
+    else if(d.immunise) txt += (en ? ' — but ' : ' — mais ') + d.immNoms.join(', ') + (en ? (d.immunise>1 ? ' are immune' : ' is immune') : (d.immunise>1 ? ' sont immunisés' : ' est immunisé'));
+    else txt += en ? ' — nobody resists it' : ' — personne ne résiste';
+    html += '<p class="note">' + txt + '.</p>'; });
   const trous = TYPES18MC.filter(function(td){ return a.offensif[td]===0; });
-  const couverts = TYPES18MC.filter(function(td){ return a.offensif[td]>0; });
-  html += '<p class="note" style="font-weight:700">' + (en ? '⚔️ Offense — types covered by the team’s types' : '⚔️ En attaque — types couverts par les types de l’équipe') + ' : ' + couverts.length + ' / 18</p>';
-  html += '<p class="note">' + (couverts.length ? couverts.join(', ') : (en ? 'None.' : 'Aucun.')) + '</p>';
-  if(trous.length) html += '<p class="note">❌ ' + (en ? 'No super-effective coverage against: ' : 'Aucune couverture super-efficace contre : ') + trous.join(', ') + '.</p>';
-  const dangers = TYPES18MC.filter(function(ta){ return a.defs[ta].faible>=2 && a.defs[ta].immunise===0; });
-  const manques = [];
-  dangers.forEach(function(ta){ manques.push((en ? 'Several Pokémon are weak to ' : 'Plusieurs Pokémon faibles au type ') + ta + ' (' + a.defs[ta].faible + ')' + (a.defs[ta].resiste ? (en ? ' — but ' : ' — mais ') + a.defs[ta].resiste + (en ? ' resistant(s) make up for it' : ' résistant(s) pour compenser') : (en ? ' — and nobody resists it' : ' — et aucun résistant dans l’équipe')) + '.'); });
-  if(trous.length) manques.push((en ? 'No team type hits hard against: ' : 'Aucun type de l’équipe ne frappe fort contre : ') + trous.join(', ') + '.');
-  html += '<p class="note" style="font-weight:700">' + (en ? '🧭 What’s missing' : '🧭 Ce qu’il manque') + '</p>';
-  if(manques.length) manques.forEach(function(m){ html += '<p class="note">• ' + m + '</p>'; });
-  else html += '<p class="note">• ' + (en ? 'Nothing obvious: a well-balanced team, type-wise.' : 'Rien d’évident : équipe équilibrée sur les types.') + '</p>';
-  html += '<p class="note">' + (en ? 'Computed on the team above (official types, Gen IX chart). Offense only counts the Pokémon’s own types (STAB), not each move’s type.' : 'Analyse calculée sur l’équipe ci-dessus (types officiels, table Gén. IX). L’attaque ne compte que les types des Pokémon (STAB), pas le type de chaque attaque.') + '</p>';
+  html += '<p class="note" style="font-weight:700">' + (en ? '⚔️ Offense — ' : '⚔️ Attaque — ') + (18-trous.length) + ' / 18 ' + (en ? 'types covered' : 'types couverts') + '</p>';
+  html += '<p class="note">' + (trous.length ? '❌ ' + (en ? 'Blind against: ' : 'Aveugle contre : ') + trous.join(', ') + '.' : '✅ ' + (en ? 'No hole: every type is covered.' : 'Aucun trou : tous les types sont couverts.')) + '</p>';
+  const rec = conseilRecrutementMC(a, connus);
+  html += '<p class="note" style="font-weight:700">' + (en ? '🎯 Worth recruiting' : '🎯 À recruter') + '</p>';
+  if(rec.length) html += '<p class="note">' + (en ? 'A ' + rec.join(' or ') + ' type: it tanks what hurts you most and hits where you are blind.' : 'Un Pokémon de type ' + rec.join(' ou ') + ' : il encaisse ce qui te fait le plus mal et frappe là où tu es aveugle.') + '</p>';
+  else html += '<p class="note">' + (en ? 'Nothing obvious: a well-balanced team, type-wise.' : 'Rien d’évident : équipe équilibrée sur les types.') + '</p>';
+  html += '<p class="note">' + (en ? 'Official Gen IX types. Offense = the Pokémon’s own types (STAB), not each move’s type.' : 'Types officiels Gén. IX. Attaque = types des Pokémon (STAB), pas le type de chaque attaque.') + '</p>';
   return html;
 }
 function rendreEquipe(joueurs){
