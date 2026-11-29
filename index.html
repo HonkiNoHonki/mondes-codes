@@ -268,6 +268,13 @@
 .scene-terrain .ambiance.feuilles i:nth-child(4){left:74%;animation-delay:1.5s;font-size:13px}
 .scene-terrain .ambiance.feuilles i:nth-child(5){left:90%;animation-delay:5.8s}
 @keyframes ambFeuille{0%{transform:translate(0,-10px) rotate(0deg);opacity:0}12%{opacity:.85}50%{transform:translate(14px,120px) rotate(160deg)}100%{transform:translate(-8px,280px) rotate(320deg);opacity:0}}
+#duelMC{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 28%,#3b1152 0%,#170a2e 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.duel-kicker{color:#ff5da2;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+.duel-nom{color:#fff;font-size:30px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+.duel-portrait{width:min(62vw,300px);height:min(62vw,300px);object-fit:cover;border-radius:22px;border:4px solid #ff5da2;box-shadow:0 0 0 4px rgba(255,93,162,.25),0 18px 44px rgba(0,0,0,.55);background:#241d3a}
+.duel-quote{color:#ffe9f4;font-size:19px;line-height:1.5;text-align:center;font-style:italic;white-space:pre-line;max-width:520px}
+.duel-btn{background:linear-gradient(135deg,#ff2e88,#a855f7);color:#fff;border:3px solid #fff;font-size:21px;font-weight:800;padding:15px 40px;border-radius:99px;cursor:pointer;box-shadow:0 0 26px rgba(255,46,136,.85),0 10px 24px rgba(0,0,0,.5);animation:duelPulse 1.1s ease-in-out infinite}
+@keyframes duelPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
   .coin{position:absolute;display:flex;flex-direction:column;gap:2px;z-index:3}
   .coin .cname{font-size:10px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);font-weight:700}
   .coin-bl{left:8px;bottom:8px}
@@ -2370,17 +2377,48 @@ function rendreQuetes(resolutions, objectifs){
 }
 
 /* ===== Données MJ étendues : enquêtes, relations PNJ, chromatiques (affichages portés de CF v107/v108 ; écrites par la fonction MJ v5) ===== */
-let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set();
+let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set(), duelMC = [];
 function chargerDonneesMJ(objectifs){
-  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set();
+  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set(); duelMC = [];
   (objectifs || []).forEach(function(o){
     if(!o || !o.texte) return;
     try{
       if(o.type === 'enquetes'){ const d = JSON.parse(o.texte); if(Array.isArray(d)) enquetesMC = d; }
       else if(o.type === 'relations'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') relationsMC = d; }
       else if(o.type === 'chromatiques'){ const d = JSON.parse(o.texte); if(Array.isArray(d)) d.forEach(function(n){ chromatiquesMC.add(nomNormalise(n)); }); }
+      else if(o.type === 'duel'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') duelMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
     }catch(e){}
   });
+}
+function duelVuMC(){ try{ return JSON.parse(localStorage.getItem('duelVuMC') || '{}'); }catch(e){ return {}; } }
+function verifierDuelMC(){
+  if(document.getElementById('duelMC')) return;
+  const m = mondeCourant; if(!m) return;
+  const vus = duelVuMC();
+  for(const d of duelMC){
+    if(d.tour == null || d.tour > m.tour_courant) continue;
+    const cle = m.code + ':' + d.tour + ':' + (d.phase || 'avant');
+    if(vus[cle]) continue;
+    afficherDuelMC(d, cle);
+    return;
+  }
+}
+function afficherDuelMC(d, cle){
+  const en = (typeof uiLang !== 'undefined' && uiLang === 'en');
+  const kick = d.phase === 'apres' ? (d.resultat === 'victoire' ? (en ? '🏆 Victory' : '🏆 Victoire') : (en ? 'End of the battle' : 'Fin du combat')) : (en ? '⚔️ Decisive battle' : '⚔️ Combat décisif');
+  const z = document.createElement('div'); z.id = 'duelMC';
+  z.innerHTML = '<div class="duel-kicker">' + kick + '</div>'
+    + '<div class="duel-nom">' + echapper(d.nom || '') + '</div>'
+    + (d.image ? '<img class="duel-portrait" src="' + echapper(d.image) + '" alt="">' : '')
+    + '<div class="duel-quote">' + echapper(d.texte || '') + '</div>'
+    + '<button type="button" class="duel-btn">' + echapper(d.bouton || (d.phase === 'apres' ? (en ? 'Continue' : 'Continuer') : (en ? '⚔️ Take the challenge' : '⚔️ Relever le défi'))) + '</button>';
+  z.querySelector('.duel-btn').addEventListener('click', function(){
+    const vus = duelVuMC(); vus[cle] = 1;
+    try{ localStorage.setItem('duelVuMC', JSON.stringify(vus)); }catch(e){}
+    z.remove();
+    verifierDuelMC();
+  });
+  document.body.appendChild(z);
 }
 function enquetesPourMC(l){
   const cle = nomNormalise(l.cle || ''), nom = nomNormalise(l.fr || '');
@@ -2527,7 +2565,7 @@ function rendreMonde(joueurs, annonces, resolutions, objectifs, pnj){
   rendreEquipe(joueurs);
   rendrePersonnages(joueurs);
   rendreCarte(resolutions);
-  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs);
+  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs); verifierDuelMC();
   const mienne = annonces.find(a=>idt && a.joueur_id===idt.joueur_id && a.statut==='envoyee');
   const zone = document.getElementById('a-texte');
   if(document.activeElement !== zone) zone.value = mienne ? mienne.texte : '';
