@@ -284,6 +284,22 @@
 .ombre-scene.on2 .ombre-sourire{opacity:1;transform:translateX(-50%) scale(1)}
 .ombre-poke{position:absolute;left:50%;bottom:36px;width:225px;height:225px;object-fit:contain;opacity:0;transform:translate(-50%,48%) scale(.55);filter:drop-shadow(0 0 24px rgba(150,90,255,.55))}
 .ombre-scene.leve .ombre-poke{animation:ombreLeveMC 1.2s cubic-bezier(.2,1.35,.4,1) forwards}
+#asMC{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 30%,#4a2b12 0%,#0b0618 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+.as-kicker{color:#ffd75e;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+.as-nom{color:#fff;font-size:32px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+.as-scene{position:relative;width:min(80vw,330px);height:300px;display:flex;align-items:center;justify-content:center}
+.as-rayons{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.13) 0 9deg,transparent 9deg 24deg);border-radius:50%;animation:asSpinMC 16s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 30%,transparent 68%)}
+@keyframes asSpinMC{to{transform:rotate(360deg)}}
+.as-poke{position:relative;width:235px;height:235px;object-fit:contain;animation:asPopMC .5s ease;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6))}
+@keyframes asPopMC{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.as-onde{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border:4px solid rgba(255,255,255,.75);border-radius:50%;animation:asOndeMC 1s ease-out .25s both;pointer-events:none}
+@keyframes asOndeMC{from{transform:scale(.4);opacity:.9}to{transform:scale(2.6);opacity:0}}
+.as-part{position:absolute;top:-14px;font-style:normal;width:13px;height:9px;border-radius:80% 0 80% 0;background:#ff9ecb;opacity:0;animation:asPetaleMC 3.4s linear infinite;pointer-events:none}
+.as-part.fumee{width:26px;height:26px;border-radius:50%;background:rgba(190,170,220,.5);filter:blur(3px)}
+@keyframes asPetaleMC{0%{transform:translateY(0) rotate(0deg);opacity:0}12%{opacity:.95}100%{transform:translateY(300px) rotate(300deg);opacity:0}}
+.as-champ{color:#ffe9a8;font-weight:800;font-size:16px}
+.as-quote{color:#fdf6d8;font-size:19px;font-weight:700;line-height:1.5;font-style:italic;text-align:center;white-space:pre-line;max-width:520px}
+.as-btn{background:linear-gradient(135deg,#3a2a06,#b8860b);color:#fff8e1;border:3px solid #ffd75e;border-radius:99px;font:inherit;font-size:20px;font-weight:800;padding:14px 36px;cursor:pointer;box-shadow:0 0 24px rgba(255,200,60,.7);animation:duelPulseMC 1.2s ease-in-out infinite}
 @keyframes ombreLeveMC{0%{transform:translate(-50%,48%) scale(.55);opacity:0}30%{opacity:1}68%{transform:translate(-50%,-5%) scale(1.03,1.1)}100%{transform:translate(-50%,0) scale(1);opacity:1}}
 .duel-kicker{color:#ff5da2;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
 .duel-nom{color:#fff;font-size:30px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
@@ -2393,9 +2409,9 @@ function rendreQuetes(resolutions, objectifs){
 }
 
 /* ===== Données MJ étendues : enquêtes, relations PNJ, chromatiques (affichages portés de CF v107/v108 ; écrites par la fonction MJ v5) ===== */
-let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set(), duelMC = [], entreeMC = [];
+let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set(), duelMC = [], entreeMC = [], asMC = [];
 function chargerDonneesMJ(objectifs){
-  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set(); duelMC = []; entreeMC = [];
+  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set(); duelMC = []; entreeMC = []; asMC = [];
   (objectifs || []).forEach(function(o){
     if(!o || !o.texte) return;
     try{
@@ -2404,6 +2420,7 @@ function chargerDonneesMJ(objectifs){
       else if(o.type === 'chromatiques'){ const d = JSON.parse(o.texte); if(Array.isArray(d)) d.forEach(function(n){ chromatiquesMC.add(nomNormalise(n)); }); }
       else if(o.type === 'duel'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') duelMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
       else if(o.type === 'entree'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') entreeMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
+      else if(o.type === 'as'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') asMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
     }catch(e){}
   });
 }
@@ -2471,6 +2488,40 @@ function afficherEntreeMC(d, cle){
     try{ localStorage.setItem('entreeVuMC', JSON.stringify(vus)); }catch(e){}
     z.remove();
     verifierEntreeMC();
+  });
+  document.body.appendChild(z);
+}
+function asVuMC(){ try{ return JSON.parse(localStorage.getItem('asVuMC') || '{}'); }catch(e){ return {}; } }
+function verifierAsMC(){
+  if(document.getElementById('asMC')) return;
+  const m = mondeCourant; if(!m) return;
+  const vus = asVuMC();
+  for(const d of asMC){
+    if(d.tour == null || d.tour > m.tour_courant) continue;
+    const cle = m.code + ':' + d.tour + ':as';
+    if(vus[cle]) continue;
+    afficherAsMC(d, cle);
+    return;
+  }
+}
+function afficherAsMC(d, cle){
+  const en = (typeof uiLang !== 'undefined' && uiLang === 'en');
+  const z = document.createElement('div'); z.id = 'asMC';
+  if(d.couleur) z.style.background = 'radial-gradient(ellipse at 50% 30%,' + d.couleur + ' 0%,#0b0618 78%)';
+  const img = d.image || (d.dex ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + d.dex + '.png' : '');
+  let parts = '';
+  if(d.effet === 'petales' || d.effet === 'fumee'){ for(let i = 0; i < 10; i++){ parts += '<i class="as-part ' + (d.effet === 'fumee' ? 'fumee' : 'petale') + '" style="left:' + (6 + i * 9.5) + '%;animation-delay:' + (i * 0.35) + 's"></i>'; } }
+  z.innerHTML = '<div class="as-kicker">' + (en ? '⭐ The ace enters' : '⭐ L’as entre en scène') + '</div>'
+    + '<div class="as-nom">' + echapper(d.nom || '') + '</div>'
+    + '<div class="as-scene"><div class="as-rayons"></div>' + (img ? '<img class="as-poke" src="' + echapper(img) + '" alt="">' : '') + '<div class="as-onde"></div>' + parts + '</div>'
+    + (d.champion ? '<div class="as-champ">' + echapper(d.champion) + '</div>' : '')
+    + '<div class="as-quote">' + echapper(d.texte || '') + '</div>'
+    + '<button type="button" class="as-btn">' + echapper(d.bouton || (en ? '⚔️ Face the ace' : '⚔️ Affronter l’as')) + '</button>';
+  z.querySelector('.as-btn').addEventListener('click', function(){
+    const vus = asVuMC(); vus[cle] = 1;
+    try{ localStorage.setItem('asVuMC', JSON.stringify(vus)); }catch(e){}
+    z.remove();
+    verifierAsMC();
   });
   document.body.appendChild(z);
 }
@@ -2619,7 +2670,7 @@ function rendreMonde(joueurs, annonces, resolutions, objectifs, pnj){
   rendreEquipe(joueurs);
   rendrePersonnages(joueurs);
   rendreCarte(resolutions);
-  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs); verifierDuelMC(); verifierEntreeMC();
+  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs); verifierDuelMC(); verifierEntreeMC(); verifierAsMC();
   const mienne = annonces.find(a=>idt && a.joueur_id===idt.joueur_id && a.statut==='envoyee');
   const zone = document.getElementById('a-texte');
   if(document.activeElement !== zone) zone.value = mienne ? mienne.texte : '';
