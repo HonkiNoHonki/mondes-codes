@@ -268,6 +268,34 @@
 .scene-terrain .ambiance.feuilles i:nth-child(4){left:74%;animation-delay:1.5s;font-size:13px}
 .scene-terrain .ambiance.feuilles i:nth-child(5){left:90%;animation-delay:5.8s}
 @keyframes ambFeuille{0%{transform:translate(0,-10px) rotate(0deg);opacity:0}12%{opacity:.85}50%{transform:translate(14px,120px) rotate(160deg)}100%{transform:translate(-8px,280px) rotate(320deg);opacity:0}}
+#evoMC{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+#evoMC.evolution{background:radial-gradient(ellipse at 50% 30%,#3a2a6e 0%,#120a2e 78%)}
+#evoMC.eclosion{background:radial-gradient(ellipse at 50% 30%,#5a3a10 0%,#1c0f2a 80%)}
+#evoMC .evo-kicker{font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+#evoMC.evolution .evo-kicker{color:#ffe066}
+#evoMC.eclosion .evo-kicker{color:#ffd98a}
+#evoMC .evo-scene{position:relative;width:min(80vw,330px);height:300px;display:flex;align-items:center;justify-content:center}
+#evoMC .evo-rayons{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.14) 0 9deg,transparent 9deg 24deg);border-radius:50%;animation:evoSpinMC 14s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 30%,transparent 68%);opacity:0;transition:opacity .6s ease;pointer-events:none}
+#evoMC .evo-scene.lit .evo-rayons{opacity:1}
+@keyframes evoSpinMC{to{transform:rotate(360deg)}}
+#evoMC .evo-poke{position:relative;width:225px;height:225px;object-fit:contain;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6))}
+#evoMC .evo-poke.silh{filter:brightness(0) invert(1) drop-shadow(0 0 18px rgba(255,255,255,.35))}
+#evoMC .evo-poke.revele{animation:evoPopMC .55s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes evoPopMC{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+#evoMC .evo-nom{color:#fff;font-size:30px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+#evoMC .evo-txt{color:#fdf6d8;font-size:19px;line-height:1.5;white-space:pre-line;max-width:520px;text-align:center}
+#evoMC.eclosion .evo-txt{color:#fff3d6}
+#evoMC .evo-btn{color:#fff;border:3px solid #ffe9a8;font-size:21px;font-weight:800;font-family:inherit;padding:15px 40px;border-radius:99px;cursor:pointer;animation:evoPulseMC 1.1s ease-in-out infinite}
+#evoMC.evolution .evo-btn{background:linear-gradient(135deg,#7c3aed,#f59e0b);box-shadow:0 0 26px rgba(167,139,250,.8),0 10px 24px rgba(0,0,0,.5)}
+#evoMC.eclosion .evo-btn{background:linear-gradient(135deg,#16a34a,#f59e0b);border-color:#fef3c7;box-shadow:0 0 26px rgba(74,222,128,.75),0 10px 24px rgba(0,0,0,.5)}
+@keyframes evoPulseMC{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+#evoMC .ecl-egg{position:relative;width:150px;height:195px}
+#evoMC .ecl-egg .oeuf-svg{width:150px;height:195px;display:block}
+#evoMC .ecl-egg.wiggle{animation:evoWigMC .5s ease-in-out 4}
+@keyframes evoWigMC{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+#evoMC .ecl-crack{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity .3s ease;pointer-events:none}
+#evoMC .ecl-egg.cracked .ecl-crack{opacity:1}
+#evoMC .ecl-poke{position:relative;width:215px;height:215px;object-fit:contain;animation:evoPopMC .55s cubic-bezier(.2,1.3,.4,1) both;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6))}
 #duelMC{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 28%,#3b1152 0%,#170a2e 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
 #entreeMC{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 72%,#25124a 0%,#07040f 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
 .entree-kicker{color:#b79cff;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
@@ -2443,9 +2471,9 @@ function rendreQuetes(resolutions, objectifs){
 }
 
 /* ===== Données MJ étendues : enquêtes, relations PNJ, chromatiques (affichages portés de CF v107/v108 ; écrites par la fonction MJ v5) ===== */
-let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set(), duelMC = [], entreeMC = [], asMC = [];
+let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set(), duelMC = [], entreeMC = [], asMC = [], evoMC = [];
 function chargerDonneesMJ(objectifs){
-  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set(); duelMC = []; entreeMC = []; asMC = [];
+  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set(); duelMC = []; entreeMC = []; asMC = []; evoMC = [];
   (objectifs || []).forEach(function(o){
     if(!o || !o.texte) return;
     try{
@@ -2455,6 +2483,8 @@ function chargerDonneesMJ(objectifs){
       else if(o.type === 'duel'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') duelMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
       else if(o.type === 'entree'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') entreeMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
       else if(o.type === 'as'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') asMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
+      else if(o.type === 'evolution'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') evoMC.push(Object.assign({}, d, { type: 'evolution', tour: (d.tour != null ? d.tour : o.tour) })); }
+      else if(o.type === 'eclosion'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') evoMC.push(Object.assign({}, d, { type: 'eclosion', tour: (d.tour != null ? d.tour : o.tour) })); }
     }catch(e){}
   });
 }
@@ -2571,6 +2601,78 @@ function afficherAsMC(d, cle){
     z.remove();
     verifierAsMC();
   });
+  document.body.appendChild(z);
+}
+function evoVuMC(){ try{ return JSON.parse(localStorage.getItem('evoVuMC') || '{}'); }catch(e){ return {}; } }
+function verifierEvoMC(){
+  if(document.getElementById('evoMC')) return;
+  const m = mondeCourant; if(!m) return;
+  const vus = evoVuMC();
+  for(const d of evoMC){
+    if(d.tour == null || d.tour > m.tour_courant) continue;
+    const cle = m.code + ':' + d.tour + ':' + d.type;
+    if(vus[cle]) continue;
+    afficherEvoMC(d, cle);
+    return;
+  }
+}
+function afficherEvoMC(d, cle){
+  const en = (typeof uiLang !== 'undefined' && uiLang === 'en');
+  const z = document.createElement('div'); z.id = 'evoMC'; z.className = d.type;
+  const fermer = function(){
+    const vus = evoVuMC(); vus[cle] = 1;
+    try{ localStorage.setItem('evoVuMC', JSON.stringify(vus)); }catch(e){}
+    z.remove();
+    verifierEvoMC();
+  };
+  if(d.type === 'evolution'){
+    const imgA = d.imageAvant || (d.dexAvant ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + d.dexAvant + '.png' : '');
+    const imgB = d.imageApres || d.image || (d.dexApres ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + d.dexApres + '.png' : (d.dex ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + d.dex + '.png' : ''));
+    z.innerHTML = '<div class="evo-kicker">' + (en ? '✨ Evolution' : '✨ Évolution') + '</div>'
+      + '<div class="evo-scene"><div class="evo-rayons"></div>'
+      + (imgA ? '<img class="evo-poke silh pa" src="' + echapper(imgA) + '" alt="">' : '')
+      + (imgB ? '<img class="evo-poke silh pb" src="' + echapper(imgB) + '" alt="" style="display:none">' : '') + '</div>'
+      + '<div class="evo-nom">' + echapper(d.nom || d.avant || '') + '</div>'
+      + '<div class="evo-txt"></div>'
+      + '<button type="button" class="evo-btn">' + echapper(d.bouton || (en ? '✨ Wonderful!' : '✨ Magnifique !')) + '</button>';
+    const txt = z.querySelector('.evo-txt'), scene = z.querySelector('.evo-scene'), nomEl = z.querySelector('.evo-nom');
+    const a = z.querySelector('.pa'), b = z.querySelector('.pb');
+    txt.textContent = en ? ('What? ' + (d.nom || d.avant || '') + ' is evolving!') : ('Quoi ? ' + (d.nom || d.avant || '') + ' évolue !');
+    if(a && b){
+      let delai = 330, n = 0;
+      const swap = function(){
+        const showA = a.style.display !== 'none';
+        a.style.display = showA ? 'none' : ''; b.style.display = showA ? '' : 'none'; n++; delai = Math.max(65, delai * 0.82);
+        if(n < 16) setTimeout(swap, delai);
+        else{
+          a.style.display = 'none'; b.style.display = ''; b.classList.remove('silh'); b.classList.add('revele'); scene.classList.add('lit');
+          nomEl.textContent = (d.nom || d.avant || '') + ' → ' + (d.apres || '');
+          txt.textContent = d.texte || (en ? ('✨ ' + (d.nom || d.avant || '') + ' evolved into ' + (d.apres || '') + '! ✨') : ('✨ ' + (d.nom || d.avant || '') + ' a évolué en ' + (d.apres || '') + ' ! ✨'));
+        }
+      };
+      setTimeout(swap, 800);
+    } else {
+      txt.textContent = d.texte || '';
+    }
+  } else {
+    const imgB = d.image || (d.dex ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + d.dex + '.png' : '');
+    z.innerHTML = '<div class="evo-kicker">' + (en ? '🥚 Hatching' : '🥚 Éclosion') + '</div>'
+      + '<div class="evo-scene"><div class="evo-rayons"></div><div class="ecl-egg"><svg viewBox="0 0 100 130" class="oeuf-svg" role="img" aria-label="Œuf de Pokémon"><path d="M50 4C73 4 89 46 89 79 89 109 72 126 50 126 28 126 11 109 11 79 11 46 27 4 50 4Z" fill="#fdf6e0" stroke="#d9c68f" stroke-width="3"/><ellipse cx="36" cy="52" rx="11" ry="8" fill="#7ac74f" opacity=".85" transform="rotate(-18 36 52)"/><ellipse cx="64" cy="86" rx="13" ry="9" fill="#7ac74f" opacity=".85" transform="rotate(14 64 86)"/><ellipse cx="60" cy="30" rx="7" ry="5" fill="#f2a65a" opacity=".9" transform="rotate(10 60 30)"/><ellipse cx="30" cy="98" rx="6" ry="4.5" fill="#f2a65a" opacity=".9"/><ellipse cx="42" cy="72" rx="5" ry="4" fill="#7ac74f" opacity=".7"/></svg><svg class="ecl-crack" viewBox="0 0 100 130"><path d="M18 60 L33 69 L27 80 L43 88 L39 101" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-linejoin="round"/><path d="M80 52 L65 63 L71 75 L57 83" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 16 L45 31 L56 39 L52 50" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-linejoin="round"/></svg></div></div>'
+      + '<div class="evo-txt"></div>'
+      + '<button type="button" class="evo-btn">' + echapper(d.bouton || (en ? '🥚 Welcome!' : '🥚 Bienvenue !')) + '</button>';
+    const txt = z.querySelector('.evo-txt'), scene = z.querySelector('.evo-scene'), egg = z.querySelector('.ecl-egg');
+    txt.textContent = en ? 'Oh? The egg is moving…' : 'Oh ? L’œuf bouge…';
+    setTimeout(function(){ egg.classList.add('wiggle'); }, 400);
+    setTimeout(function(){ egg.classList.add('cracked'); txt.textContent = en ? 'It is cracking… it is about to hatch!' : 'Il craque… il va éclore !'; }, 1900);
+    setTimeout(function(){ egg.classList.add('wiggle'); }, 2050);
+    setTimeout(function(){
+      scene.classList.add('lit'); egg.remove();
+      if(imgB){ const im = document.createElement('img'); im.className = 'ecl-poke'; im.src = imgB; im.alt = ''; scene.appendChild(im); }
+      const nomEl = document.createElement('div'); nomEl.className = 'evo-nom'; nomEl.textContent = d.nom || d.espece || ''; z.insertBefore(nomEl, txt);
+      txt.textContent = d.texte || (en ? ('✨ ' + (d.nom || d.espece || '') + ' hatched! ✨') : ('✨ ' + (d.nom || d.espece || '') + ' est né ! ✨'));
+    }, 3100);
+  }
+  z.querySelector('.evo-btn').addEventListener('click', fermer);
   document.body.appendChild(z);
 }
 function enquetesPourMC(l){
@@ -2718,7 +2820,7 @@ function rendreMonde(joueurs, annonces, resolutions, objectifs, pnj){
   rendreEquipe(joueurs);
   rendrePersonnages(joueurs);
   rendreCarte(resolutions);
-  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs); verifierDuelMC(); verifierEntreeMC(); verifierAsMC();
+  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs); verifierDuelMC(); verifierEntreeMC(); verifierAsMC(); verifierEvoMC();
   const mienne = annonces.find(a=>idt && a.joueur_id===idt.joueur_id && a.statut==='envoyee');
   const zone = document.getElementById('a-texte');
   if(document.activeElement !== zone) zone.value = mienne ? mienne.texte : '';
