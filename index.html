@@ -269,6 +269,22 @@
 .scene-terrain .ambiance.feuilles i:nth-child(5){left:90%;animation-delay:5.8s}
 @keyframes ambFeuille{0%{transform:translate(0,-10px) rotate(0deg);opacity:0}12%{opacity:.85}50%{transform:translate(14px,120px) rotate(160deg)}100%{transform:translate(-8px,280px) rotate(320deg);opacity:0}}
 #duelMC{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 28%,#3b1152 0%,#170a2e 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+#entreeMC{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 72%,#25124a 0%,#07040f 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+.entree-kicker{color:#b79cff;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+.entree-txt{color:#e6defc;font-size:19px;font-weight:700;line-height:1.5;text-align:center;white-space:pre-line;max-width:520px}
+.entree-btn{background:linear-gradient(135deg,#2b1660,#5b3df0);color:#ece7ff;border:3px solid #cfc4ff;border-radius:99px;font:inherit;font-size:20px;font-weight:800;padding:14px 36px;cursor:pointer;box-shadow:0 0 24px rgba(110,70,255,.75);animation:duelPulseMC 1.2s ease-in-out infinite}
+@keyframes duelPulseMC{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.ombre-scene{position:relative;width:min(80vw,340px);height:320px}
+.ombre-sol{position:absolute;left:50%;bottom:24px;width:110px;height:28px;margin-left:-55px;background:radial-gradient(ellipse,#000 52%,rgba(0,0,0,0) 72%);border-radius:50%;animation:ombreEtireMC 1.3s ease forwards}
+@keyframes ombreEtireMC{to{width:255px;height:46px;margin-left:-127px}}
+.ombre-oeil{position:absolute;bottom:56px;width:15px;height:15px;border-radius:50% 50% 46% 46%;background:#ff2e2e;box-shadow:0 0 15px 5px rgba(255,46,46,.7);opacity:0;transition:opacity .5s ease}
+.ombre-oeil.g{left:calc(50% - 36px)}.ombre-oeil.d{left:calc(50% + 21px)}
+.ombre-scene.on .ombre-oeil{opacity:1}
+.ombre-sourire{position:absolute;left:50%;bottom:32px;transform:translateX(-50%) scale(.5);opacity:0;transition:opacity .45s ease,transform .45s ease}
+.ombre-scene.on2 .ombre-sourire{opacity:1;transform:translateX(-50%) scale(1)}
+.ombre-poke{position:absolute;left:50%;bottom:36px;width:225px;height:225px;object-fit:contain;opacity:0;transform:translate(-50%,48%) scale(.55);filter:drop-shadow(0 0 24px rgba(150,90,255,.55))}
+.ombre-scene.leve .ombre-poke{animation:ombreLeveMC 1.2s cubic-bezier(.2,1.35,.4,1) forwards}
+@keyframes ombreLeveMC{0%{transform:translate(-50%,48%) scale(.55);opacity:0}30%{opacity:1}68%{transform:translate(-50%,-5%) scale(1.03,1.1)}100%{transform:translate(-50%,0) scale(1);opacity:1}}
 .duel-kicker{color:#ff5da2;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
 .duel-nom{color:#fff;font-size:30px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
 .duel-portrait{width:min(62vw,300px);height:min(62vw,300px);object-fit:cover;border-radius:22px;border:4px solid #ff5da2;box-shadow:0 0 0 4px rgba(255,93,162,.25),0 18px 44px rgba(0,0,0,.55);background:#241d3a}
@@ -2377,9 +2393,9 @@ function rendreQuetes(resolutions, objectifs){
 }
 
 /* ===== Données MJ étendues : enquêtes, relations PNJ, chromatiques (affichages portés de CF v107/v108 ; écrites par la fonction MJ v5) ===== */
-let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set(), duelMC = [];
+let enquetesMC = [], relationsMC = {}, chromatiquesMC = new Set(), duelMC = [], entreeMC = [];
 function chargerDonneesMJ(objectifs){
-  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set(); duelMC = [];
+  enquetesMC = []; relationsMC = {}; chromatiquesMC = new Set(); duelMC = []; entreeMC = [];
   (objectifs || []).forEach(function(o){
     if(!o || !o.texte) return;
     try{
@@ -2387,6 +2403,7 @@ function chargerDonneesMJ(objectifs){
       else if(o.type === 'relations'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') relationsMC = d; }
       else if(o.type === 'chromatiques'){ const d = JSON.parse(o.texte); if(Array.isArray(d)) d.forEach(function(n){ chromatiquesMC.add(nomNormalise(n)); }); }
       else if(o.type === 'duel'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') duelMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
+      else if(o.type === 'entree'){ const d = JSON.parse(o.texte); if(d && typeof d === 'object') entreeMC.push(Object.assign({}, d, { tour: (d.tour != null ? d.tour : o.tour) })); }
     }catch(e){}
   });
 }
@@ -2417,6 +2434,43 @@ function afficherDuelMC(d, cle){
     try{ localStorage.setItem('duelVuMC', JSON.stringify(vus)); }catch(e){}
     z.remove();
     verifierDuelMC();
+  });
+  document.body.appendChild(z);
+}
+function entreeVuMC(){ try{ return JSON.parse(localStorage.getItem('entreeVuMC') || '{}'); }catch(e){ return {}; } }
+function verifierEntreeMC(){
+  if(document.getElementById('entreeMC')) return;
+  const m = mondeCourant; if(!m) return;
+  const vus = entreeVuMC();
+  for(const d of entreeMC){
+    if(d.tour == null || d.tour > m.tour_courant) continue;
+    const cle = m.code + ':' + d.tour + ':entree';
+    if(vus[cle]) continue;
+    afficherEntreeMC(d, cle);
+    return;
+  }
+}
+function afficherEntreeMC(d, cle){
+  const en = (typeof uiLang !== 'undefined' && uiLang === 'en');
+  const z = document.createElement('div'); z.id = 'entreeMC';
+  const img = d.image || (d.dex ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/' + d.dex + '.png' : '');
+  z.innerHTML = '<div class="entree-kicker">' + (en ? '🌙 Shadow entrance' : '🌙 Sortie d’ombre') + '</div>'
+    + '<div class="ombre-scene"><div class="ombre-sol"></div><div class="ombre-oeil g"></div><div class="ombre-oeil d"></div>'
+    + '<div class="ombre-sourire"><svg width="92" height="34" viewBox="0 0 92 34"><path d="M6 5 Q46 42 86 5 Q46 19 6 5Z" fill="#fff"/></svg></div>'
+    + (img ? '<img class="ombre-poke" src="' + echapper(img) + '" alt="">' : '') + '</div>'
+    + '<div class="entree-txt"></div>'
+    + '<button type="button" class="entree-btn">' + echapper(d.bouton || (en ? '🌙 He is here' : '🌙 Il est là')) + '</button>';
+  const scene = z.querySelector('.ombre-scene'), txt = z.querySelector('.entree-txt');
+  txt.textContent = en ? 'Your shadow stretches… and stirs.' : 'Ton ombre s’étire… et frémit.';
+  setTimeout(function(){ scene.classList.add('on'); }, 950);
+  setTimeout(function(){ scene.classList.add('on2'); }, 1550);
+  setTimeout(function(){ scene.classList.add('leve'); }, 2150);
+  setTimeout(function(){ txt.textContent = d.texte || (en ? '✨ Gengar steps out of your shadow! ✨' : '✨ Ectoplasma est sorti de ton ombre ! ✨'); }, 2500);
+  z.querySelector('.entree-btn').addEventListener('click', function(){
+    const vus = entreeVuMC(); vus[cle] = 1;
+    try{ localStorage.setItem('entreeVuMC', JSON.stringify(vus)); }catch(e){}
+    z.remove();
+    verifierEntreeMC();
   });
   document.body.appendChild(z);
 }
@@ -2565,7 +2619,7 @@ function rendreMonde(joueurs, annonces, resolutions, objectifs, pnj){
   rendreEquipe(joueurs);
   rendrePersonnages(joueurs);
   rendreCarte(resolutions);
-  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs); verifierDuelMC();
+  rendreDex(joueurs, resolutions); majBoutonNotif(); rendreSac(joueurs); rendreQuetes(resolutions, objectifs); rendrePropositions(objectifs); rendrePnj(pnj); rendrePasseports(joueurs, resolutions); rendreScene(joueurs, resolutions); rendreSituationMC(joueurs); rendreLasRes(resolutions); verifierBadgesMC(joueurs); verifierDuelMC(); verifierEntreeMC();
   const mienne = annonces.find(a=>idt && a.joueur_id===idt.joueur_id && a.statut==='envoyee');
   const zone = document.getElementById('a-texte');
   if(document.activeElement !== zone) zone.value = mienne ? mienne.texte : '';
