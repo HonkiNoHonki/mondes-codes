@@ -1048,6 +1048,36 @@ async function entrerDansMonde(code){
   if(minuteur) clearInterval(minuteur);
   /* v37 — temps réel pratique : en combat, rafraîchissement toutes les 2,5 s (8 s hors combat) */
   minuteur = setTimeout(function boucleMonde(){ if(mondeCourant) rafraichirMonde(true); minuteur = setTimeout(boucleMonde, window.__combatMC ? 2500 : 8000); }, 8000);
+  activerRealtimeMC();
+/* v41 — vrai temps réel : écoute Supabase Realtime sur la ligne du monde */
+let rtClientMC = null, rtCanalMC = null, rtCodeMC = null, rtMinMC = null;
+function activerRealtimeMC(){
+  if(!MODE_SUPABASE || !mondeCourant) return;
+  const code = mondeCourant.code;
+  if(rtCodeMC === code && rtCanalMC) return;
+  rtCodeMC = code;
+  const lancer = () => {
+    try{
+      if(!rtClientMC) rtClientMC = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+      if(rtCanalMC){ try{ rtClientMC.removeChannel(rtCanalMC); }catch(e){} }
+      rtCanalMC = rtClientMC.channel('monde-live-' + code)
+        .on('postgres_changes', {event:'*', schema:'public', table:'mondes', filter:'code=eq.' + code}, function(){
+          clearTimeout(rtMinMC);
+          rtMinMC = setTimeout(function(){ if(mondeCourant && mondeCourant.code === code) rafraichirMonde(true); }, 600);
+        })
+        .subscribe();
+    }catch(e){}
+  };
+  if(window.supabase) lancer();
+  else{
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js';
+    s.onload = lancer;
+    s.onerror = function(){ const s2 = document.createElement('script'); s2.src = 'https://unpkg.com/@supabase/supabase-js@2.57.4/dist/umd/supabase.js'; s2.onload = lancer; document.head.append(s2); };
+    document.head.append(s);
+  }
+}
+
 }
 async function rafraichirMonde(silencieux){
   if(!mondeCourant) return;
