@@ -1030,7 +1030,8 @@ async function entrerDansMonde(code){
   montrer('ecran-jouer');
   await rafraichirMonde();
   if(minuteur) clearInterval(minuteur);
-  minuteur = setInterval(()=>{ if(mondeCourant) rafraichirMonde(true); }, 8000);
+  /* v37 — temps réel pratique : en combat, rafraîchissement toutes les 2,5 s (8 s hors combat) */
+  minuteur = setTimeout(function boucleMonde(){ if(mondeCourant) rafraichirMonde(true); minuteur = setTimeout(boucleMonde, window.__combatMC ? 2500 : 8000); }, 8000);
 }
 async function rafraichirMonde(silencieux){
   if(!mondeCourant) return;
@@ -2330,6 +2331,7 @@ function rendreScene(joueurs, resolutions){
     });
   }
   const combat = adversaires.length > 0;
+  window.__combatMC = combat;
   if(titre) titre.innerHTML = combat ? '⚔️ ' + t('scene_combat') : '📍 ' + t('scene_titre');
   /* --- game feel : signature de scène, PV précédents, sons --- */
   const sigScene = adversaires.join('|') + '#' + equipe.map(function(pk){ const p = pvDeScene(pk); return (pk.nom || '') + ':' + p.pv; }).join('|');
