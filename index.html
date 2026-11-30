@@ -486,6 +486,9 @@
 .arBtnMC.cible{border-color:#e5484d}
 .arLabMC{font-weight:800;color:#ffd94d;font-size:13px}
 .scene-poke.ciblable{cursor:pointer;outline:3px solid rgba(229,72,77,.85);border-radius:14px}
+
+body.vue3dMC .scene-terrain{transform:perspective(900px) rotateX(3.5deg);transition:transform .6s}
+#duelMC .duel-voix{background:transparent;border:2px solid rgba(255,255,255,.65);color:#fff;border-radius:99px;padding:8px 20px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -586,6 +589,7 @@
       </div>
       <button class="btn btn-fantome btn-petit" id="btn-notif" title="Notifications">🔔 <span data-i18n="nav_notif">Notif</span></button>
       <button class="btn btn-fantome btn-petit" id="btn-son" title="Son / Music">🔊</button>
+      <button class="btn btn-fantome btn-petit" id="btn-3d" title="3D">🧊</button>
       <button class="btn btn-fantome btn-petit" id="btn-quitter" data-i18n="btn_quitter">Quitter</button>
     </div>
     <div id="m-chips"></div>
@@ -2668,7 +2672,9 @@ function afficherDuelMC(d, cle){
     + '<div class="duel-nom">' + echapper(d.nom || '') + '</div>'
     + (d.image ? '<img class="duel-portrait" src="' + echapper(d.image) + '" alt="">' : '')
     + '<div class="duel-quote">' + echapper(d.texte || '') + '</div>'
+    + (d.texte ? '<button type="button" class="duel-voix">🔊 ' + (en ? 'Listen' : 'Écouter') + '</button>' : '')
     + '<button type="button" class="duel-btn">' + echapper(d.bouton || (d.phase === 'apres' ? (en ? 'Continue' : 'Continuer') : (en ? '⚔️ Take the challenge' : '⚔️ Relever le défi'))) + '</button>';
+  const bvx = z.querySelector('.duel-voix'); if(bvx) bvx.addEventListener('click', function(){ parlerChampionMC(d.texte, d.nom); });
   z.querySelector('.duel-btn').addEventListener('click', function(){
     const vus = duelVuMC(); vus[cle] = 1;
     try{ localStorage.setItem('duelVuMC', JSON.stringify(vus)); }catch(e){}
@@ -3093,6 +3099,24 @@ document.getElementById('btn-rejoindre-monde').addEventListener('click', rejoind
 document.getElementById('btn-entrer-monde').addEventListener('click', ()=>{ if(mondeCourant) entrerDansMonde(mondeCourant.code); });
 document.getElementById('btn-quitter').addEventListener('click', ()=>{ if(minuteur) clearInterval(minuteur); if(MUS.ctx) MUS.ctx.suspend(); MUS.theme = null; mondeCourant=null; montrer('ecran-accueil'); rendreAccueil(); });
 document.getElementById('btn-son').addEventListener('click', basculerSon);
+/* v40 — profondeur 3D légère + voix des champions */
+function appliquer3DMC(){ const on = localStorage.getItem('mc_3d') !== '0'; document.body.classList.toggle('vue3dMC', on); const b = document.getElementById('btn-3d'); if(b) b.style.opacity = on ? '1' : '.45'; }
+document.getElementById('btn-3d').addEventListener('click', function(){ const on = localStorage.getItem('mc_3d') !== '0'; try{ localStorage.setItem('mc_3d', on ? '0' : '1'); }catch(e){} appliquer3DMC(); });
+appliquer3DMC();
+function parlerChampionMC(texte, nom){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const en = (typeof uiLang !== 'undefined' && uiLang === 'en');
+    const u = new SpeechSynthesisUtterance(String(texte || '').replace(/[«»“”]/g, ''));
+    u.lang = en ? 'en-US' : 'fr-FR';
+    const voix = speechSynthesis.getVoices().filter(function(v){ return (en ? /^en/i : /^fr/i).test(v.lang); });
+    if(voix.length) u.voice = voix[0];
+    let h = 0; const s = String(nom || ''); for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    u.pitch = 0.75 + (h % 50) / 100; u.rate = 0.94;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
 majBoutonSon();
 document.getElementById('btn-poster').addEventListener('click', posterAnnonce);
 document.getElementById('btn-resoudre').addEventListener('click', resoudreTour);
