@@ -2371,7 +2371,8 @@ function rendreScene(joueurs, resolutions){
     const classes = 'scene-poke' + (ko ? ' ko' : '') + (ko && dmgNoms[nomNormalise(nom)] ? ' koFall' : '') + (pop ? ' pop' : '') + (flashNoms.has(nomNormalise(nom)) ? ' hit' : '');
     const fx = fxStatutMC(pk);
     const idPk = idDexPoke(pk);
-    const imgHtml = src ? '<img' + (fx && fx.img ? ' class="' + fx.img + '"' : '') + (idPk ? ' style="cursor:pointer" onclick="criPokeMC(' + idPk + ',true)"' : '') + ' src="' + echapper(src) + '" alt="" onerror="this.onerror=null;this.src=\'missingno.png\'">' : '';
+    const srcA = idPk ? spriteAnimeMC(idPk, dos, estChromaMC(nom)) : src;
+    const imgHtml = src ? '<img' + (fx && fx.img ? ' class="' + fx.img + '"' : '') + (idPk ? ' style="cursor:pointer" onclick="criPokeMC(' + idPk + ',true)"' : '') + ' src="' + echapper(srcA) + '" data-static="' + echapper(src) + '" alt="" onerror="repliSpriteMC(this)">' : '';
     const tete = src ? '<span class="mc-spwrap">' + imgHtml + (fx ? '<span class="fxstat fx-' + fx.kind + '">' + fx.inner + '</span>' : '') + '</span>' : '';
     const nn2 = nomNormalise(nom);
     let popHtml = '';
@@ -2404,7 +2405,8 @@ function rendreScene(joueurs, resolutions){
     if(autres[1]) html += coinBallsMC({ nom: autres[1].nom, pokes: equipeDe(autres[1]).slice(0, 6) }, 'coin-tr');
     html += '<div class="scene-rangee">' + adversaires.map(function(nom){
       const src = spriteGen1(nom);
-      return '<div class="scene-poke' + (pop ? ' pop' : '') + '">' + (src ? '<img style="cursor:pointer" onclick="criPokeMC(' + (numeroDex(nom) || 0) + ',true)" src="' + echapper(src) + '" alt="" onerror="this.onerror=null;this.src=\'missingno.png\'">' : '') + '<div class="scene-nom">' + echapper(nom) + (estChromaMC(nom) ? ' ✨' : '') + '</div></div>';
+      const idA = numeroDex(nom);
+      return '<div class="scene-poke' + (pop ? ' pop' : '') + '">' + (src ? '<img style="cursor:pointer" onclick="criPokeMC(' + (idA || 0) + ',true)" src="' + echapper(idA ? spriteAnimeMC(idA, false, estChromaMC(nom)) : src) + '" data-static="' + echapper(src) + '" alt="" onerror="repliSpriteMC(this)">' : '') + '<div class="scene-nom">' + echapper(nom) + (estChromaMC(nom) ? ' ✨' : '') + '</div></div>';
     }).join('') + '</div><div class="scene-vs">⚔️</div>';
     const actif = equipe.find(function(pk){ const p = pvDeScene(pk); return !p.pvMax || p.pv > 0; });
     const autresPk = equipe.filter(function(pk){ return pk !== actif; });
@@ -2751,6 +2753,8 @@ function relJaugeMC(nom){
 }
 function estChromaMC(nom){ return chromatiquesMC.has(nomNormalise(nom || '')); }
 function spriteShinyMC(id){ return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/' + id + '.png'; }
+function spriteAnimeMC(id, dos, chr){ return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/' + (dos ? 'back/' : '') + (chr ? 'shiny/' : '') + id + '.gif'; }
+function repliSpriteMC(img){ const s = img.getAttribute('data-static'); if(s){ img.removeAttribute('data-static'); img.src = s; } else { img.onerror = null; img.src = 'missingno.png'; } }
 function spriteFaceMC(nom, dos){
   const id = numeroDex(nom);
   if(estChromaMC(nom) && id) return dos ? 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/shiny/' + id + '.png' : spriteShinyMC(id);
