@@ -472,6 +472,9 @@
 #postaleMC.show{opacity:1;pointer-events:auto}
 #postaleMC-txt{font-size:clamp(26px,6vw,44px);font-weight:800;color:#fff;letter-spacing:.04em;text-shadow:0 3px 14px rgba(0,0,0,.7);text-align:center;padding:0 16px}
 #postaleMC-sous{color:#ffd23e;letter-spacing:.3em;font-size:12px;margin-top:8px;text-transform:uppercase;text-align:center;padding:0 16px}
+
+.meteoFxMC .nuage{position:absolute;left:-240px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(235,238,245,.40),rgba(235,238,245,0) 70%);animation:deriveNuageMC linear infinite}
+@keyframes deriveNuageMC{from{transform:translateX(0)}to{transform:translateX(125vw)}}
 </style>
 </head>
 <body>
@@ -2383,12 +2386,13 @@ function rendreScene(joueurs, resolutions){
   const pluieMC = !!(mondeCourant && mondeCourant.etat && /pluie|orage|averse/i.test(mondeCourant.etat.meteo || ''));
   if(phMC || pluieMC) html += '<div class="teinte ' + phMC + (pluieMC ? ' pluie' : '') + '"></div>';
   const meteoMC = (mondeCourant && mondeCourant.etat && mondeCourant.etat.meteo) || '';
-  const kindMC = /neige|grêle|grele/i.test(meteoMC) ? 'neige' : /pluie|orage|averse|bruine/i.test(meteoMC) ? 'pluie' : /brouillard|brume/i.test(meteoMC) ? 'brume' : /soleil|ensoleill|beau temps|canicule/i.test(meteoMC) ? 'soleil' : '';
+  const kindMC = /neige|grêle|grele/i.test(meteoMC) ? 'neige' : /pluie|orage|averse|bruine/i.test(meteoMC) ? 'pluie' : /brouillard|brume/i.test(meteoMC) ? 'brume' : /couvert|nuage|gris/i.test(meteoMC) ? 'nuages' : /soleil|ensoleill|beau temps|canicule|dégagé|degage|clair/i.test(meteoMC) ? 'soleil' : '';
   if(kindMC){
     let fx = '';
     if(kindMC === 'pluie'){ for(let i2 = 0; i2 < 46; i2++) fx += '<i class="goutte" style="left:' + (Math.random() * 100) + '%;animation-duration:' + (.55 + Math.random() * .5) + 's;animation-delay:' + (-Math.random() * 1.2) + 's"></i>'; }
     else if(kindMC === 'neige'){ for(let i2 = 0; i2 < 30; i2++) fx += '<i class="flocon" style="left:' + (Math.random() * 100) + '%;font-size:' + (8 + Math.random() * 10) + 'px;animation-duration:' + (5 + Math.random() * 5) + 's;animation-delay:' + (-Math.random() * 8) + 's">❄</i>'; }
     else if(kindMC === 'soleil'){ fx = '<div class="rayons"></div>'; }
+    else if(kindMC === 'nuages'){ for(let i2 = 0; i2 < 5; i2++) fx += '<div class="nuage" style="top:' + (Math.random() * 46) + '%;width:' + (150 + Math.random() * 170) + 'px;height:' + (46 + Math.random() * 38) + 'px;animation-duration:' + (55 + Math.random() * 50) + 's;animation-delay:' + (-Math.random() * 80) + 's"></div>'; }
     html += '<div class="meteoFxMC ' + kindMC + '">' + fx + '</div>';
   }
   const ambMC = ambianceLieuMC(lieu);
